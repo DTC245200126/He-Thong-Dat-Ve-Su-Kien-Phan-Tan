@@ -151,14 +151,31 @@ Events và Users trong database.
 - Xây dựng GET /users/{userId}/bookings.
 - Kiểm thử tạo và truy vấn đơn đặt vé.
 
+### Tuần 4 - Chuẩn bị môi trường RabbitMQ
+
+- Kiểm tra và khởi động Docker Desktop.
+- Khắc phục lỗi kết nối Docker Engine và WSL2.
+- Tải Docker image `rabbitmq:3-management`.
+- Tạo và khởi chạy container `ticket-rabbitmq`.
+- Cấu hình cổng 5672 để ứng dụng kết nối RabbitMQ.
+- Cấu hình cổng 15672 để truy cập giao diện quản lý RabbitMQ.
+- Truy cập và đăng nhập RabbitMQ Management thành công.
+- Tìm hiểu vai trò của RabbitMQ trong kiến trúc hệ thống đặt vé sự kiện phân tán.
+
+**Kết quả:** Đã chuẩn bị và kiểm tra thành công môi trường RabbitMQ. Chưa tích hợp RabbitMQ vào Ticket API và Booking Worker.
+
 ### Các giai đoạn tiếp theo
 
-- Tích hợp RabbitMQ.
-- Xây dựng xử lý nghiệp vụ trong Booking Worker.
-- Cập nhật trạng thái Confirmed hoặc Rejected.
-- Kiểm soát số lượng vé còn lại.
-- Xây dựng Console Client gọi API.
-- Docker hóa và kiểm thử hệ thống phân tán.
+- Tạo hàng đợi `booking.requests` trong RabbitMQ.
+- Cài đặt thư viện RabbitMQ.Client cho Ticket API và Booking Worker.
+- Tích hợp chức năng gửi yêu cầu đặt vé từ Ticket API vào RabbitMQ.
+- Xây dựng Booking Worker nhận và xử lý thông điệp.
+- Kiểm tra số lượng vé còn lại trước khi xác nhận đặt vé.
+- Cập nhật trạng thái Booking thành Confirmed hoặc Rejected.
+- Cập nhật RemainingTickets sau khi đặt vé thành công.
+- Hoàn thiện Console Client gọi các API.
+- Kiểm thử toàn bộ quy trình đặt vé phân tán.
+- Hoàn thiện Docker, tài liệu và báo cáo đồ án.
 
 ## 8. Quản lý mã nguồn
 
@@ -168,6 +185,8 @@ Các nhánh chức năng:
 - main
 - feature/database-events
 - feature/booking
+- feature/rabbitmq-worker
 
-Mỗi chức năng được phát triển trên nhánh riêng,
-sau đó tạo Pull Request để hợp nhất vào main.
+Mỗi chức năng được phát triển trên nhánh riêng, sau đó tạo Pull Request để hợp nhất vào main.
+
+Tiến độ đồ án được cập nhật và commit lên GitHub theo từng tuần.
