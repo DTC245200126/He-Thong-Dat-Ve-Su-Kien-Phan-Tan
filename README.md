@@ -1,311 +1,149 @@
+
 # HỆ THỐNG ĐẶT VÉ SỰ KIỆN PHÂN TÁN
 
 ## 1. Giới thiệu
 
-Đồ án học phần Phát triển ứng dụng phân tán.
+**Đề tài 03 – Hệ thống đặt vé sự kiện phân tán**
 
-**Đề tài 03: Hệ thống đặt vé sự kiện phân tán.**
+ Học phần Phát triển ứng dụng phân tán.
 
-Hệ thống cho phép người dùng xem danh sách sự kiện, xem chi tiết sự kiện, gửi yêu cầu đặt vé và theo dõi trạng thái đặt vé.
-
-Hệ thống sử dụng RabbitMQ và Booking Worker để xử lý yêu cầu đặt vé bất đồng bộ.
+Hệ thống cho phép người dùng xem sự kiện, đặt vé, kiểm tra trạng thái và xem lịch sử đặt vé. Yêu cầu đặt vé được xử lý bất đồng bộ thông qua RabbitMQ và Booking Worker.
 
 ## 2. Công nghệ sử dụng
 
-- Ngôn ngữ: C#
-- Framework: .NET 10
-- Backend: ASP.NET Core Minimal API
-- Database: SQL Server
-- ORM: Entity Framework Core
-- Client: Console Application
-- Message Broker: RabbitMQ
-- Background Service: Booking Worker
-- Container: Docker, Docker Compose
-- Công cụ: Visual Studio Code, Git, GitHub, SSMS
+- C#, .NET 10, ASP.NET Core Minimal API
+- SQL Server, Entity Framework Core
+- RabbitMQ, Booking Worker
+- Console Client, HttpClient
+- Docker Compose, Git, GitHub, VS Code
 
-## 3. Cấu trúc dự án
+## 3. Cấu trúc và kiến trúc
 
-```text
-He-Thong-Dat-Ve-Su-Kien-Phan-Tan/
-├── TicketSystem.slnx
-├── docker-compose.yml
-├── README.md
-├── .gitignore
-└── src/
-    ├── Ticket.Api/
-    │   ├── Data/
-    │   ├── DTOs/
-    │   ├── Models/
-    │   ├── Migrations/
-    │   └── Program.cs
-    ├── Booking.Worker/
-    └── Ticket.Client/
-```
+Các thành phần chính:
 
-## 4. Kiến trúc hệ thống
+- `Ticket.Api`: Cung cấp REST API.
+- `Booking.Worker`: Xử lý yêu cầu đặt vé.
+- `Ticket.Client`: Giao diện Console.
+- `SQL Server`: Lưu dữ liệu.
+- `RabbitMQ`: Truyền thông điệp bất đồng bộ.
 
-```text
-Ticket Client
-    |
-    v
-Ticket API
-    |        \
-    v         v
-RabbitMQ   SQL Server
-    |
-    v
-Booking Worker
-    |
-    v
-SQL Server Database
-```
+Quy trình:
 
-**Quy trình hoạt động:**
+Client → Ticket API → RabbitMQ → Booking Worker → SQL Server.
 
-1. Client gửi yêu cầu đặt vé đến Ticket API.
-2. API lưu Booking với trạng thái `Pending` và gửi thông điệp vào RabbitMQ.
-3. Booking Worker nhận thông điệp từ hàng đợi `booking.requests`.
-4. Worker kiểm tra số lượng vé còn lại.
-5. Nếu đủ vé, cập nhật `Confirmed` và giảm số vé còn lại.
-6. Nếu không đủ vé, cập nhật `Rejected`.
-7. Client truy vấn API để kiểm tra trạng thái đặt vé.
+API lưu đơn đặt vé với trạng thái `Pending`. Worker kiểm tra số vé và cập nhật `Confirmed` hoặc `Rejected`.
 
-## 5. Các chức năng đã thực hiện
+## 4. Các chức năng
 
-### 5.1. Event API
+### REST API
 
-- `GET /events`: Lấy danh sách sự kiện.
-- `GET /events/{id}`: Xem chi tiết sự kiện.
+- `GET /events`: Danh sách sự kiện.
+- `GET /events/{id}`: Chi tiết sự kiện.
+- `POST /bookings`: Đặt vé.
+- `GET /bookings/{id}`: Trạng thái đặt vé.
+- `GET /users/{userId}/bookings`: Lịch sử đặt vé.
 
-### 5.2. Booking API
+### Console Client
 
-- `POST /bookings`: Tạo yêu cầu đặt vé.
-- `GET /bookings/{id}`: Xem chi tiết đơn đặt vé.
-- `GET /users/{userId}/bookings`: Xem lịch sử đặt vé.
+1. Xem danh sách sự kiện.
+2. Xem chi tiết sự kiện.
+3. Đặt vé.
+4. Kiểm tra trạng thái đặt vé.
+5. Xem lịch sử đặt vé.
 
-Đơn đặt vé mới được lưu với trạng thái `Pending`, sau đó được Booking Worker xử lý thành `Confirmed` hoặc `Rejected`.
+## 5. Hướng dẫn chạy
 
-### 5.3. Database
+Yêu cầu: .NET 10 SDK, SQL Server, Docker Desktop.
 
-Sử dụng SQL Server với database `TicketBookingDB`.
+Cấu hình `DefaultConnection` trong `appsettings.json` của API và Worker.
 
-Các bảng chính:
-
-- Events
-- Users
-- Bookings
-
-Sử dụng Entity Framework Core Code First và Migrations để quản lý cấu trúc dữ liệu.
-
-### 5.4. RabbitMQ và Booking Worker
-
-- Sử dụng hàng đợi `booking.requests`.
-- Ticket API gửi thông điệp đặt vé vào RabbitMQ.
-- Booking Worker nhận và xử lý thông điệp bất đồng bộ.
-- Kiểm tra số vé còn lại trước khi xác nhận.
-- Cập nhật trạng thái Booking và số vé còn lại trong SQL Server.
-
-## 6. Hướng dẫn chạy dự án
-
-### 6.1. Yêu cầu
-
-- .NET 10 SDK
-- SQL Server
-- Docker Desktop
-- Git
-
-### 6.2. Cấu hình Database
-
-Cập nhật `ConnectionStrings:DefaultConnection` trong:
-
-- `src/Ticket.Api/appsettings.json`
-- `src/Booking.Worker/appsettings.json`
-
-Thay tên SQL Server instance cho phù hợp với máy đang sử dụng.
-
-Áp dụng EF Core Migrations nếu database chưa được khởi tạo:
-
-```powershell
-dotnet ef database update --project src/Ticket.Api --startup-project src/Ticket.Api
-```
-
-### 6.3. Khởi động RabbitMQ
-
-Mở Docker Desktop, sau đó chạy:
+Khởi động RabbitMQ:
 
 ```powershell
 docker compose up -d
 ```
 
-Kiểm tra container:
+Nếu đã chạy RabbitMQ bằng container riêng, không cần tạo thêm container trùng tên hoặc cổng.
 
-```powershell
-docker compose ps
-```
-
-Truy cập RabbitMQ Management:
-
-http://localhost:15672
-
-Tài khoản phát triển cục bộ: `guest / guest`.
-
-**Lưu ý:** Nếu đã có container `ticket-rabbitmq` chạy riêng, cần xử lý xung đột tên container hoặc cổng trước khi dùng Docker Compose.
-
-### 6.4. Build Solution
+Build dự án:
 
 ```powershell
 dotnet build TicketSystem.slnx
 ```
 
-### 6.5. Chạy Ticket API
-
-Mở Terminal thứ nhất:
+**Terminal 1 – Ticket API:**
 
 ```powershell
 dotnet run --project src/Ticket.Api --no-launch-profile --urls http://localhost:5100
 ```
 
-### 6.6. Chạy Booking Worker
-
-Mở Terminal thứ hai:
+**Terminal 2 – Booking Worker:**
 
 ```powershell
 dotnet run --project src/Booking.Worker
 ```
 
-### 6.7. Kiểm thử API
-
-Mở Terminal PowerShell thứ ba.
-
-**Lấy danh sách sự kiện:**
+**Terminal 3 – Console Client:**
 
 ```powershell
-Invoke-RestMethod http://localhost:5100/events
+dotnet run --project src/Ticket.Client
 ```
 
-**Xem chi tiết sự kiện:**
+RabbitMQ Management: http://localhost:15672
 
-```powershell
-Invoke-RestMethod http://localhost:5100/events/1
-```
+## 6. Tiến độ thực hiện
 
-**Tạo yêu cầu đặt vé:**
+### Tuần 1 – Khởi tạo
+- Tạo solution .NET 10 và ba project.
+- Khởi tạo GitHub repository.
 
-```powershell
-$body = @{
-    eventId = 1
-    userId = 1
-    quantity = 1
-} | ConvertTo-Json
+### Tuần 2 – Database và Event API
+- Kết nối SQL Server, tạo Models và Migrations.
+- Hoàn thành API danh sách và chi tiết sự kiện.
 
-$result = Invoke-RestMethod `
-    -Uri "http://localhost:5100/bookings" `
-    -Method Post `
-    -ContentType "application/json" `
-    -Body $body
+### Tuần 3 – Booking API
+- Xây dựng API đặt vé, kiểm tra trạng thái và lịch sử.
+- Lưu đơn đặt vé với trạng thái `Pending`.
 
-$result
-```
+### Tuần 4 – RabbitMQ
+- Cài đặt Docker và RabbitMQ.
+- Cấu hình cổng 5672, 15672 và kiểm tra kết nối.
 
-**Kiểm tra trạng thái đặt vé:**
-
-```powershell
-Invoke-RestMethod "http://localhost:5100/bookings/$($result.id)"
-```
-
-**Xem lịch sử đặt vé:**
-
-```powershell
-Invoke-RestMethod http://localhost:5100/users/1/bookings
-```
-
-**Lưu ý:** Database cần có dữ liệu sự kiện và người dùng để kiểm thử tạo Booking.
-
-## 7. Tiến độ thực hiện
-
-### Tuần 1 - Khởi tạo dự án
-
-- Tạo solution .NET 10.
-- Tạo Ticket.Api, Ticket.Client và Booking.Worker.
-- Khởi tạo Git và GitHub repository.
-
-### Tuần 2 - Database và Event API
-
-- Kết nối SQL Server.
-- Tạo các Models Event, User, Booking.
-- Tạo AppDbContext và EF Core Migrations.
-- Xây dựng `GET /events`.
-- Xây dựng `GET /events/{id}`.
-- Kiểm thử kết nối Database.
-
-### Tuần 3 - Booking API
-
-- Tạo CreateBookingRequest DTO.
-- Xây dựng `POST /bookings`.
-- Kiểm tra dữ liệu đầu vào.
-- Lưu Booking với trạng thái `Pending`.
-- Xây dựng `GET /bookings/{id}`.
-- Xây dựng `GET /users/{userId}/bookings`.
-- Kiểm thử tạo và truy vấn đơn đặt vé.
-
-### Tuần 4 - Chuẩn bị môi trường RabbitMQ
-
-- Kiểm tra và khởi động Docker Desktop.
-- Khắc phục lỗi kết nối Docker Engine và WSL2.
-- Tải Docker image `rabbitmq:3-management`.
-- Tạo và khởi chạy container `ticket-rabbitmq`.
-- Cấu hình cổng 5672 và 15672.
-- Truy cập RabbitMQ Management thành công.
-- Tìm hiểu vai trò của RabbitMQ trong hệ thống phân tán.
-
-**Kết quả:** Hoàn thành chuẩn bị môi trường RabbitMQ.
-
-### Tuần 5 - Tích hợp RabbitMQ và Booking Worker
-
-- Tích hợp RabbitMQ vào Ticket API và Booking Worker.
-- Tạo hàng đợi `booking.requests` để gửi và nhận thông điệp.
-- API gửi yêu cầu đặt vé vào RabbitMQ.
-- Worker xử lý yêu cầu đặt vé bất đồng bộ.
+### Tuần 5 – RabbitMQ và Worker
+- Tích hợp RabbitMQ vào API.
+- Worker xử lý đặt vé bất đồng bộ.
 - Cập nhật trạng thái `Confirmed` hoặc `Rejected`.
-- Cập nhật số vé còn lại trong SQL Server.
-- Build thành công và đẩy mã nguồn lên GitHub.
 
-**Kết quả:** Hoàn thành tích hợp RabbitMQ và Booking Worker, hệ thống xử lý đặt vé bất đồng bộ thành công.
+### Tuần 6 – Kiểm thử hệ thống
+- Kiểm thử thành công 5/5 API.
+- Kiểm tra Worker, RabbitMQ và số vé còn lại.
+- Bổ sung Docker Compose và hoàn thiện cấu hình.
 
-### Tuần 6 - Kiểm thử và hoàn thiện hệ thống
+### Tuần 7 – Console Client
+- Hoàn thiện Console Client với 5 chức năng.
+- Kết nối API bằng HttpClient.
+- Xử lý lỗi và hiển thị tiếng Việt.
+- Build và kiểm thử thành công 5/5 chức năng.
+- Đơn đặt vé ID 12 chuyển từ `Pending` sang `Confirmed`.
+- Số vé còn lại giảm từ 495 xuống 494.
 
-- Kiểm thử thành công 5/5 API bắt buộc.
-- Kiểm tra hoạt động của RabbitMQ và Booking Worker.
-- Kiểm thử đặt vé thành công (`Confirmed`) và từ chối khi không đủ vé (`Rejected`).
-- Xác nhận hệ thống cập nhật chính xác số vé còn lại.
-- Tạo và kiểm tra file `docker-compose.yml`.
-- Kiểm tra, sửa cấu hình `appsettings.json`.
+### Kế hoạch tiếp theo
+- **Tuần 8:** Kiểm thử tự động, xử lý đồng thời và lỗi.
+- **Tuần 9:** Hoàn thiện hệ thống, tài liệu và báo cáo.
 
-**Kết quả:** Hệ thống hoạt động đúng trong các trường hợp đã kiểm thử, RabbitMQ và Worker xử lý đặt vé thành công.
-
-### Các giai đoạn tiếp theo
-
-- Hoàn thiện Console Client gọi các API.
-- Bổ sung kiểm thử tự động.
-- Kiểm thử xử lý đồng thời và các trường hợp lỗi.
-- Hoàn thiện tài liệu và báo cáo đồ án.
-
-## 8. Quản lý mã nguồn
-
-Sử dụng GitHub để quản lý mã nguồn.
+## 7. Quản lý mã nguồn
 
 Repository:
 
 https://github.com/DTC245200126/He-Thong-Dat-Ve-Su-Kien-Phan-Tan
 
-Các nhánh chức năng:
+Các nhánh chính:
 
 - `main`
 - `feature/database-events`
 - `feature/booking`
 - `feature/rabbitmq-worker`
 - `feature/testing-week6`
+- `feature/console-client-week7`
 
-Mỗi chức năng được phát triển trên nhánh riêng, sau đó tạo Pull Request để hợp nhất vào `main`.
-
-Tiến độ đồ án được cập nhật và commit lên GitHub theo từng tuần.
+Mã nguồn được cập nhật qua GitHub và Pull Request theo từng tuần.
